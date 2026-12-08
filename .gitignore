@@ -1,0 +1,24 @@
+# Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+
+# Node
+**/node_modules/
+**/dist/
+npm-debug.log*
+
+# Local runtime output and credentials
+.runtime/
+.env.local
+.env.*.local
+*.log
+*.pid
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

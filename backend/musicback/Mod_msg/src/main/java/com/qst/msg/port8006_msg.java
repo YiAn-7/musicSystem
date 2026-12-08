@@ -1,0 +1,18 @@
+package com.qst.msg;
+
+import com.qst.domain.config.WebMvcConfig;
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
+import org.springframework.context.annotation.Import;
+
+@Import(value = WebMvcConfig.class)
+@EnableDiscoveryClient
+@SpringBootApplication
+@MapperScan(basePackages = "com.qst.msg.mapper")
+public class port8006_msg {
+    public static void main(String[] args) {
+        SpringApplication.run(port8006_msg.class,args);
+    }
+}

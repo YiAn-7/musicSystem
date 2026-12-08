@@ -1,0 +1,16 @@
+package com.qst.admin.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.qst.domain.entity.Log;
+
+/**
+ * <p>
+ *  Mapper 接口
+ * </p>
+ *
+ * @author student
+ * @since 2022-03-08
+ */
+public interface LogMapper extends BaseMapper<Log> {
+
+}

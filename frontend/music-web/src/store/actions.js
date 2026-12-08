@@ -1,0 +1,386 @@
+import * as types from "./mutation-types";
+import { playMode } from "../common/config";
+import {
+  getSongDetailByMusicId,getRecommendList,collectSongList,getSongListDetail,getCollectSongList
+} from "../api/songlist";
+import { getSongListRank,getSongsByRank} from "../api/rank";
+import { getRecommendSinger,getSongBySingerId } from "../api/singer";
+import { setHeadImage,toLogin,toRegister,editPassword} from"../api/login"
+import {modifyAllRead,getUnReadMsgNum,getAllMessage} from "../api/message"
+import {getUserInfo,removeMyLikeMusic,getMyLikeMusic,removeCollectSongList,getMySongList,createSongList,deleteSongList,deleteMusic,addSong,settingUserInfo} from "../api/mine"
+import { shuffle } from "lodash-es";
+import {addLikeMusic,searchSong}from "../api/common"
+import { ElMessage } from "element-plus";
+function findIndex(list, song) {
+    return list.findIndex((item) => {
+      return item.musicId === song.musicId;
+    });
+  }
+
+
+export const gainSongDetailByMusicId = ({ commit }, musicId) => {
+    getSongDetailByMusicId(musicId).then((res) => {
+      console.log(res)
+      commit(types.SET_SONG_DETAIL_BY_MUSIC_ID, res.data.music);
+    });
+  };
+
+  // 跳转到音乐播放页面（Player组件）
+export const selectPlay = ({ commit, state }, { list, index }) => {
+
+    // 提交设置歌曲列表
+    commit(types.SET_SEQUENCE_LIST, list);
+    if (state.mode === playMode.random) {
+      let randomList = shuffle(list);
+      commit(types.SET_PLAYLIST, randomList);
+      index = findIndex(randomList, list[index]);
+      commit(types.SET_CURRENT_INDEX, index);
+    } else {
+      // 设置播放列表
+      commit(types.SET_PLAYLIST, list);
+  
+      // 设置当前播放歌曲的索引
+      commit(types.SET_CURRENT_INDEX, index);
+    }
+    // 设置播放器状态 全屏 or 小屏
+    commit(types.SET_FULL_SCREEN, true);
+  
+    // 设置播放状态 播放 or 暂停
+    commit(types.SET_PLAYING_STATE, true);
+  };
+// 获取歌曲排行榜列表
+export const gainSongListRank = ({ commit }) => {
+  getSongListRank().then((res) => {
+    commit(types.SET_SONG_LIST_RANK, res.data);
+  });
+};
+
+export const gainRecommendSinger = ({ commit }) => {
+  getRecommendSinger().then((res) => {
+    commit(types.SET_RECOMMEND_SINGER, res.data.list);
+  });
+};
+
+// 根据歌手id查询歌曲
+export const gainSongBySingerId = ({ commit }, singerId) => {
+  getSongBySingerId(singerId).then((res) => {
+    commit(types.SET_SONG_DETAIL_BY_SINGER_ID, res.data);
+  });
+};
+// 根据关键字查询各类排行榜下的歌曲
+export const gainSongsByRank = ({ commit }, param) => {
+  getSongsByRank(param).then((res) => {
+    commit(types.SET_SONGS_BY_RANK, res.data.list);
+  });
+};
+// 获取推荐歌单列表
+export const gainRecommendList = ({ commit }) => {
+  getRecommendList().then((res) => {
+    commit(types.SET_RECOMMEND_LIST, res.data.list);
+  });
+};
+// 根据歌单id获取歌单信息详情
+export const gainSongListDetail = ({ commit }, listId) => {
+  getSongListDetail(listId).then((res) => {
+    if (res.code == "50") {
+      commit(types.SET_LEST_MESSAGE, {});
+      commit(types.SET_MUSIC_LIST, []);
+      ElMessage({
+        type: "error",
+        message: "歌单已删除，请将该歌单移除收藏列表",
+      });
+    } else {
+      commit(types.SET_LEST_MESSAGE, res.data.listMessage);
+      commit(types.SET_MUSIC_LIST, res.data.musicList);
+    }
+  });
+};
+
+// 收藏歌单
+export const collectMusicList = ({ commit }, listId) => {
+  return collectSongList(listId).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: res.message || "收藏失败",
+      });
+    }
+    return res;
+  });
+};
+
+// 获取未读消息条数
+export const gainUnReadMsgNum = ({ commit }) => {
+  getUnReadMsgNum().then((res) => {
+    commit(types.SET_UNREAD_MSG_NUM, res.data.unReadMsg);
+  });
+};
+// 更新用户头像
+export const setHeadPic = ({ commit }, iconUrl) => {
+  setHeadImage(iconUrl).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    }
+  });
+};
+// 修改消息通知为全部已读状态
+export const modifyAllMsgRead = ({ commit }) => modifyAllRead().then(res=>{
+  commit(types.SET_UNREAD_MSG_NUM,0);
+  return res;
+});
+
+// 获取用户信息
+export const gainUserInfo = ({}) => {
+  return getUserInfo().then((res) => {
+    localStorage.removeItem("userInfo");
+    localStorage.setItem("userInfo", JSON.stringify(res.data.user));
+  });
+}
+export const addLikeSong = ({ commit }, musicId) => {
+  addLikeMusic(musicId).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: "收藏成功",
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: res.message,
+      });
+    }
+  });
+};
+
+// 移除我喜欢的歌曲
+export const removeLikeMusic = ({ commit }, musicId) => {
+  removeMyLikeMusic(musicId).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        // type: "success",
+        message: "已取消收藏",
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: res.message,
+      });
+    }
+  });
+};
+// 登录
+export const login = ({ commit }, loginInfo) => {
+  return new Promise((resolve, reject) => {
+    toLogin(loginInfo).then((res) => {
+      if (res.code == "20") {
+        ElMessage({
+          type: "success",
+          message: "登录成功",
+        });
+        localStorage.setItem("userInfo", JSON.stringify(res.data.user));
+        localStorage.setItem("token", res.data.token);
+        resolve();
+      } else {
+        if (res.code == "50") {
+          ElMessage({
+            type: "error",
+            message: res.message,
+          });
+        }
+        reject();
+      }
+    });
+  });
+};
+
+// 注册
+export const register = ({ commit }, registerForm) => {
+  return new Promise((resolve, reject) => {
+    toRegister(
+      registerForm.email,
+      registerForm.phone,
+      registerForm.password,
+      registerForm.role
+    ).then((res) => {
+      console.log(res)
+      if (res.code == "20") {
+        ElMessage({
+          type: "success",
+          message: res.message,
+        });
+        resolve();
+      } else if (res.code == "50") {
+        ElMessage({
+          type: "error",
+          message: res.message,
+        });
+        reject();
+      }
+    });
+  });
+};
+
+// 获取我喜欢的音乐列表
+export const gainLikeMusicList = ({ commit }) => {
+  getMyLikeMusic().then((res) => {
+    commit(types.SET_LIKE_MUSIC_LIST, res.data.likeList);
+  });
+};
+
+// 获取收藏歌单信息
+export const gainCollectSongList = ({ commit }) => {
+  getCollectSongList().then((res) => {
+    commit(types.SET_COLLECT_SONG_LIST, res.data.list);
+  });
+};
+
+// 移除收藏的歌单
+export const removeCollectMusicList = ({ commit }, listId) => {
+  removeCollectSongList(listId).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: res.message,
+      });
+    }
+  });
+};
+
+// 获取我已经创建的歌单
+export const gainMySongList = ({ commit }) => {
+  getMySongList().then((res) => {
+    commit(types.SET_HAS_SONG_LIST, res.data.list);
+  });
+};
+
+// 创建歌单
+export const createMusicList = ({ _ }, addForm) => {
+  return createSongList(
+    addForm.name,
+    addForm.image,
+    addForm.message,
+    addForm.tags
+  ).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: "歌单创建成功",
+      });
+    } else { ElMessage({type:"error", message:res.message}); }
+    return res;
+  });
+};
+// 删除歌单
+export const deleteMusicList = ({ commit }, listId) => {
+  deleteSongList(listId).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: res.message,
+      });
+    }
+  });
+};
+// 删除歌单中的歌曲
+export const deleteSong = ({ commit }, payload) => {
+  return deleteMusic(payload).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: res.message,
+      });
+    }
+    return res;
+  });
+};
+// 根据关键字搜索歌曲
+export const searchMusic = ({ commit }, keyword) => {
+  searchSong(keyword).then((res) => {
+    commit(types.SET_SEARCH_RESULT, res.data.list);
+  });
+};
+// 在歌单中添加歌曲
+export const addMusic = ({ commit }, payload) => {
+  return addSong(payload).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "warning",
+        message: res.message,
+      });
+    }
+    return res;
+  });
+};
+// 获取所有消息通知
+export const gainAllMessage = ({ commit }) => {
+  getAllMessage().then((res) => {
+    commit(types.SET_ALL_MESSAGE, res.data.msg);
+  });
+};
+
+// 设置用户信息
+export const setUserInfo = ({ commit }, userMessage) => {
+  return settingUserInfo(
+    userMessage.username,
+    userMessage.email,
+    userMessage.phone,
+    userMessage.about
+  ).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: res.message,
+      });
+    }
+  });
+};
+
+// 修改密码
+export const editPwd = ({ commit }, oldPassword, newPassword) => {
+  editPassword(oldPassword, newPassword).then((res) => {
+    if (res.code == "20") {
+      ElMessage({
+        type: "success",
+        message: res.message,
+      });
+    } else if (res.code == "50") {
+      ElMessage({
+        type: "error",
+        message: "原密码错误",
+      });
+    }
+  });
+};

@@ -1,0 +1,31 @@
+server:
+  port: 8007
+
+
+service:
+  ipAddr: http://192.168.6.126
+download:
+  address: E:\file\
+
+
+spring:
+  application:
+    name: uploadService8007
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 30MB
+  resources:
+    static-locations: file:e:/file/
+  mvc:
+    static-path-pattern: /file/**
+
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
